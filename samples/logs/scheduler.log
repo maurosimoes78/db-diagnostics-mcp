@@ -1,0 +1,4 @@
+{"@t":"2025-03-10T08:00:00.0000000Z","@l":"Information","@m":"Scheduler started"}
+{"@t":"2025-03-10T08:29:59.5000000Z","@l":"Warning","@m":"Queue backlog is 1200 messages"}
+{"@t":"2025-03-10T08:30:01.0000000Z","@l":"Error","@m":"Order sync failed: timeout talking to db"}
+{"@t":"2025-03-10T09:00:00.0000000Z","@l":"Information","@m":"Backlog drained"}

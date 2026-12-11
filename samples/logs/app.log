@@ -1,0 +1,14 @@
+2025-03-10 08:00:01.120 INFO  [web] Application started on port 8080
+2025-03-10 08:00:05.402 DEBUG [db] Connection pool warmed up (size=10)
+2025-03-10 08:15:42.877 INFO  [web] GET /api/orders?status=pending 200 812ms
+2025-03-10 08:15:43.010 WARN  [db] Slow query (812 ms): SELECT * FROM orders WHERE status = 'pending' ORDER BY created_at DESC
+2025-03-10 08:21:07.341 INFO  [auth] User customer42@example.com signed in
+2025-03-10 08:21:09.002 DEBUG [http] Calling payments API with Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0MiJ9.c2lnbmF0dXJl
+2025-03-10 08:30:00.500 ERROR [db] Query failed: canceling statement due to statement timeout
+System.TimeoutException: canceling statement due to statement timeout
+   at Shop.Data.OrderRepository.FindPendingAsync(CancellationToken ct) in OrderRepository.cs:line 88
+   at Shop.Api.OrdersController.Get(String status) in OrdersController.cs:line 31
+2025-03-10 08:30:02.014 WARN  [db] Retrying with connection string Host=db;Database=shop;Username=app;Password=s3cr3t-value
+2025-03-10 08:45:19.733 INFO  [checkout] Payment accepted for card 4111 1111 1111 1111
+2025-03-10 09:02:44.250 ERROR [db] Deadlock detected while updating order 1234
+2025-03-10 09:10:00.000 FATAL [web] Unhandled exception, shutting down
