@@ -135,7 +135,7 @@ No other source is read.
 | `Database:ConnectionString` | — | Required for the database tools. Keep it out of source control — prefer `DBDIAG_Database__ConnectionString`. |
 | `Limits:CommandTimeoutSeconds` | `15` | Timeout for every statement (`statement_timeout` on PostgreSQL, a progress handler on SQLite). |
 | `Limits:MaxRows` | `100` | Upper bound for `run_select` (hard ceiling 10,000). |
-| `Limits:MaxCellLength` | `4096` | Characters kept per text cell; longer values end with `…[truncated]`. Arrays come back as JSON arrays (cut to the same size, elements redacted). Values .NET cannot represent (an interval with months, a numeric `NaN`, a numeric array holding `NULL` or with several dimensions) are shown as a placeholder — cast them to text to see them. |
+| `Limits:MaxCellLength` | `4096` | Characters kept per text cell; longer values end with `…[truncated]`. Arrays come back as JSON arrays — nested for several dimensions, `NULL` elements kept, cut to the same size, elements redacted. Values .NET cannot represent (an interval with months, a numeric `NaN`) are shown as a placeholder — cast them to text to see them. |
 | `Limits:MaxResultCharacters` | `1000000` | Characters one sample may hold in total. |
 | `Safety:*` | | Extra keywords/functions to block on top of the built-in lists. |
 | `Redaction:Enabled` | `true` | `SensitiveColumnPatterns` and `AdditionalValuePatterns` are regular expressions added to the defaults. |
