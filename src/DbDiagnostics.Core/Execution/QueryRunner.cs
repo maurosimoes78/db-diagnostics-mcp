@@ -91,7 +91,7 @@ public sealed class QueryRunner : IQueryRunner
         }
         catch (Exception ex) when (ex is InvalidCastException or OverflowException or NotSupportedException)
         {
-            // e.g. an interval with months, a numeric NaN, a date before year 1 or an array holding NULLs:
+            // e.g. an interval with months, a numeric NaN or a date before year 1:
             // still worth showing the row.
             return $"<{reader.GetDataTypeName(ordinal)} value not representable here; cast it to text>";
         }
