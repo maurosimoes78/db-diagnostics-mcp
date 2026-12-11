@@ -187,13 +187,15 @@ public sealed class PostgresIntegrationTests
         Assert.Equal(new object?[] { "express", "NaN", "Infinity" }, typed.Rows[0]);
 
         var arrays = await toolkit.Runner.RunAsync(
-            "SELECT ARRAY[1, 2] AS ids, ARRAY['bob@example.com', NULL, 'plain'] AS notes, ARRAY[1, NULL] AS gaps, pg_blocking_pids(pg_backend_pid()) AS blockers",
+            "SELECT ARRAY[1, 2] AS ids, ARRAY['bob@example.com', NULL, 'plain'] AS notes, ARRAY[1, NULL] AS gaps, pg_blocking_pids(pg_backend_pid()) AS blockers, ARRAY[[1, 2], [3, 4]] AS grid",
             null,
             CancellationToken.None);
         Assert.Equal(new object?[] { 1, 2 }, (object?[])arrays.Rows[0][0]!);
         Assert.Equal(new object?[] { "***@***", null, "plain" }, (object?[])arrays.Rows[0][1]!);
-        Assert.Contains("not representable", (string)arrays.Rows[0][2]!, StringComparison.Ordinal);
+        Assert.Equal(new object?[] { 1, null }, (object?[])arrays.Rows[0][2]!);
         Assert.Empty((object?[])arrays.Rows[0][3]!);
+        var grid = (object?[])arrays.Rows[0][4]!;
+        Assert.Equal(new object?[] { 3, 4 }, (object?[])grid[1]!);
 
         var analyzed = await toolkit.Explainer.ExplainAsync("SELECT lower(name), count(*) FROM products GROUP BY 1", analyze: true, CancellationToken.None);
         Assert.True(analyzed.Analyzed);

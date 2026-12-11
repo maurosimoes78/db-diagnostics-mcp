@@ -67,7 +67,7 @@ public sealed class RedactionTests
     {
         var inner = new StubRunner(new QueryResult(
             ["id", "email", "password_hash", "note"],
-            [[1, "bob@example.com", "pbkdf2$abc", "call 4111111111111111"], [4111111111111111L, "x", "y", new object?[] { "a@b.co", 1L }]],
+            [[1, "bob@example.com", "pbkdf2$abc", "call 4111111111111111"], [4111111111111111L, "x", "y", new object?[] { "a@b.co", 1L, 4111111111111111L }]],
             10,
             false));
         var options = new RedactionOptions();
@@ -78,7 +78,7 @@ public sealed class RedactionTests
         Assert.Equal(new object?[] { 1, "***@***", "***", "call ***" }, result.Rows[0]);
         Assert.Equal("***", result.Rows[1][0]);
         Assert.Equal("***", result.Rows[1][2]);
-        Assert.Equal(new object?[] { "***@***", 1L }, (object?[])result.Rows[1][3]!);
+        Assert.Equal(new object?[] { "***@***", 1L, "***" }, (object?[])result.Rows[1][3]!);
     }
 
     private sealed class StubRunner(QueryResult result) : IQueryRunner

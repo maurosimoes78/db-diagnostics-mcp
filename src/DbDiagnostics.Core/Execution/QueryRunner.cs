@@ -87,8 +87,7 @@ public sealed class QueryRunner : IQueryRunner
                 return $"<{reader.GetBytes(ordinal, 0, null, 0, 0)} bytes>";
             }
 
-            // An int[] holding NULL does not fit int[]; read value-type arrays as arrays of nullables.
-            return Cap(ToPortableValue(reader.GetValue(ordinal)), maxCellLength);
+            return ToCappedValue(reader.GetValue(ordinal), maxCellLength);
         }
         catch (Exception ex) when (ex is InvalidCastException or OverflowException or NotSupportedException)
         {
@@ -130,10 +129,24 @@ public sealed class QueryRunner : IQueryRunner
         DateTime or DateTimeOffset or Guid => value,
         byte[] bytes => $"<{bytes.Length} bytes>",
 
-        // Arrays (int[], text[], bit strings...) keep their elements rather than becoming a type name.
+        // Arrays (int[], text[], int[,]...) keep their elements, and their shape, rather than becoming a type name.
+        Array { Rank: > 1 } grid => Nested(grid, dimension: 0, []),
         IEnumerable items => items.Cast<object?>().Select(ToPortableValue).ToArray(),
         _ => Convert.ToString(value, CultureInfo.InvariantCulture),
     };
+
+    /// <summary>A provider value made JSON friendly and cut to the cell limit.</summary>
+    internal static object? ToCappedValue(object? value, int maxCellLength) => Cap(ToPortableValue(value), maxCellLength);
+
+    // A multi-dimensional array as nested arrays, one level per dimension.
+    private static object?[] Nested(Array grid, int dimension, int[] prefix) =>
+        Enumerable.Range(grid.GetLowerBound(dimension), grid.GetLength(dimension))
+            .Select(index =>
+            {
+                int[] indices = [.. prefix, index];
+                return dimension == grid.Rank - 1 ? ToPortableValue(grid.GetValue(indices)) : Nested(grid, dimension + 1, indices);
+            })
+            .ToArray();
 
     // Long text is cut; an array keeps the elements that fit and ends with the marker.
     private static object? Cap(object? value, int maxCellLength)
@@ -149,7 +162,9 @@ public sealed class QueryRunner : IQueryRunner
                 {
                     var capped = Cap(item, maxCellLength);
                     used += Size(capped);
-                    if (used > maxCellLength)
+
+                    // The first element is always kept (already cut on its own), so a long one is not lost.
+                    if (used > maxCellLength && kept.Count > 0)
                     {
                         kept.Add(TruncatedMarker);
                         break;

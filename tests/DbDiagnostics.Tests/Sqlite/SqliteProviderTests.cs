@@ -184,6 +184,21 @@ public sealed class SqliteProviderTests
     }
 
     [Fact]
+    public void Arrays_are_capped_without_losing_their_first_element()
+    {
+        var wide = (object?[])QueryRunner.ToCappedValue(Enumerable.Range(0, 1000).Select(i => $"item-{i}").ToArray(), 50)!;
+        Assert.True(wide.Length < 20);
+        Assert.Equal("item-0", wide[0]);
+        Assert.Equal("…[truncated]", wide[^1]);
+
+        var single = (object?[])QueryRunner.ToCappedValue(new[] { new string('x', 500) }, 50)!;
+        Assert.StartsWith(new string('x', 50), (string)single[0]!, StringComparison.Ordinal);
+
+        var grid = (object?[])QueryRunner.ToCappedValue(new[,] { { 1, 2 }, { 3, 4 } }, 500)!;
+        Assert.Equal(new object?[] { 3, 4 }, (object?[])grid[1]!);
+    }
+
+    [Fact]
     public async Task A_cut_cell_alone_marks_the_result_truncated()
     {
         var runner = new QueryRunner(_database.CreateSession(), new ExecutionLimits { MaxCellLength = 100 });
