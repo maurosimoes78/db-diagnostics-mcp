@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>db-diagnostics-mcp</AssemblyName>
+    <RootNamespace>DbDiagnostics.Server</RootNamespace>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>db-diagnostics-mcp</ToolCommandName>
+    <PackageId>DbDiagnostics.Mcp</PackageId>
+    <Description>Read-only MCP server for database and application log diagnostics.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DbDiagnostics.Core\DbDiagnostics.Core.csproj" />
+    <ProjectReference Include="..\DbDiagnostics.Sqlite\DbDiagnostics.Sqlite.csproj" />
+    <ProjectReference Include="..\DbDiagnostics.PostgreSql\DbDiagnostics.PostgreSql.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DbDiagnostics.Tests" />
+  </ItemGroup>
+</Project>

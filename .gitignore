@@ -1,0 +1,29 @@
+# Build output
+bin/
+obj/
+artifacts/
+*.nupkg
+
+# Test results
+TestResults/
+*.trx
+coverage*.xml
+
+# IDE and OS files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+.DS_Store
+Thumbs.db
+
+# Local databases and configuration with secrets
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+appsettings.*.local.json
+*.local.json
+.env
