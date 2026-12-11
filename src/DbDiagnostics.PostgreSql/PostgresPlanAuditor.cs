@@ -24,13 +24,20 @@ namespace DbDiagnostics.PostgreSql;
 /// </summary>
 public sealed partial class PostgresPlanAuditor : IStatementAuditor
 {
+    // The owning extension (if any) comes from pg_depend, so a look-alike function created outside the
+    // extension never inherits the extension's exemption.
     private const string VolatileFunctionsSql = """
-        SELECT DISTINCT n.nspname, p.proname
+        SELECT DISTINCT n.nspname, p.proname, e.extname
         FROM pg_catalog.pg_proc p
         JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+        LEFT JOIN pg_catalog.pg_depend d
+               ON d.classid = 'pg_catalog.pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e'
+        LEFT JOIN pg_catalog.pg_extension e ON e.oid = d.refobjid
         WHERE p.proname::text = ANY ($1::text[]) AND p.provolatile = 'v'
         ORDER BY n.nspname, p.proname
         """;
+
+    private const string StatisticsExtension = "pg_stat_statements";
 
     private const string SystemSchema = "pg_catalog";
 
@@ -42,7 +49,7 @@ public sealed partial class PostgresPlanAuditor : IStatementAuditor
         "pg_stat_get_backend_activity", "pg_stat_get_progress_info", "pg_get_backend_memory_contexts",
     };
 
-    // Statistics extensions live in whatever schema they were installed into.
+    // Functions of the statistics extension, wherever it was installed — but only when the extension owns them.
     private static readonly HashSet<string> HarmlessExtensionFunctions = new(StringComparer.Ordinal)
     {
         "pg_stat_statements", "pg_stat_statements_info",
@@ -72,10 +79,11 @@ public sealed partial class PostgresPlanAuditor : IStatementAuditor
 
         var volatileFunctions = await command
             .WithPositionalQuery(VolatileFunctionsSql, (object)functions)
-            .ReadListAsync(r => (Schema: r.GetString(0), Name: r.GetString(1)), cancellationToken)
+            .ReadListAsync(r => (Schema: r.GetString(0), Name: r.GetString(1), Extension: r.IsDBNull(2) ? null : r.GetString(2)), cancellationToken)
             .ConfigureAwait(false);
         var offending = volatileFunctions.FirstOrDefault(f =>
-            !(f.Schema == SystemSchema && HarmlessVolatileFunctions.Contains(f.Name)) && !HarmlessExtensionFunctions.Contains(f.Name));
+            !(f.Schema == SystemSchema && HarmlessVolatileFunctions.Contains(f.Name))
+            && !(f.Extension == StatisticsExtension && HarmlessExtensionFunctions.Contains(f.Name)));
         if (offending.Name is not null)
         {
             throw new SqlRejectedException($"function '{offending.Schema}.{offending.Name}' is volatile (it may have side effects) and is not allowed.");
