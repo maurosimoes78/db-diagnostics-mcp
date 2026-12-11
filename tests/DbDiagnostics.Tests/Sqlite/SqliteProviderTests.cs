@@ -174,6 +174,16 @@ public sealed class SqliteProviderTests
     }
 
     [Fact]
+    public async Task Non_finite_numbers_come_back_as_text()
+    {
+        var runner = new QueryRunner(_database.CreateSession(), new ExecutionLimits());
+
+        var result = await runner.RunAsync("SELECT 1e999 AS inf, -1e999 AS neg", null, CancellationToken.None);
+
+        Assert.Equal(new object?[] { "Infinity", "-Infinity" }, result.Rows[0]);
+    }
+
+    [Fact]
     public async Task A_cut_cell_alone_marks_the_result_truncated()
     {
         var runner = new QueryRunner(_database.CreateSession(), new ExecutionLimits { MaxCellLength = 100 });

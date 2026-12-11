@@ -78,9 +78,7 @@ public sealed class QueryRunner : IQueryRunner
             var type = reader.GetFieldType(ordinal);
             if (type == typeof(string))
             {
-                var buffer = new char[maxCellLength + 1];
-                var read = (int)reader.GetChars(ordinal, 0, buffer, 0, buffer.Length);
-                return read > maxCellLength ? new string(buffer, 0, maxCellLength) + TruncatedMarker : new string(buffer, 0, read);
+                return ReadText(reader, ordinal, maxCellLength);
             }
 
             if (type == typeof(byte[]))
@@ -98,12 +96,34 @@ public sealed class QueryRunner : IQueryRunner
         }
     }
 
+    // Text is read in a bounded chunk; types that report string but have no character reader (an
+    // unmapped enum, for instance) are read whole instead, then cut.
+    private static string ReadText(DbDataReader reader, int ordinal, int maxCellLength)
+    {
+        var buffer = new char[maxCellLength + 1];
+        int read;
+        try
+        {
+            read = (int)reader.GetChars(ordinal, 0, buffer, 0, buffer.Length);
+        }
+        catch (Exception ex) when (ex is InvalidCastException or NotSupportedException)
+        {
+            var text = reader.GetFieldValue<string>(ordinal);
+            return text.Length > maxCellLength ? text[..maxCellLength] + TruncatedMarker : text;
+        }
+
+        return read > maxCellLength ? new string(buffer, 0, maxCellLength) + TruncatedMarker : new string(buffer, 0, read);
+    }
+
     private const string TruncatedMarker = "…[truncated]";
 
     /// <summary>Keeps values JSON friendly: primitives pass through, binary is summarised, the rest is stringified.</summary>
     internal static object? ToPortableValue(object? value) => value switch
     {
         null => null,
+        // JSON has no NaN or infinity, so non-finite numbers travel as text.
+        double d when !double.IsFinite(d) => d.ToString(CultureInfo.InvariantCulture),
+        float f when !float.IsFinite(f) => f.ToString(CultureInfo.InvariantCulture),
         string or bool or byte or short or int or long or float or double or decimal => value,
         DateTime or DateTimeOffset or Guid => value,
         byte[] bytes => $"<{bytes.Length} bytes>",
