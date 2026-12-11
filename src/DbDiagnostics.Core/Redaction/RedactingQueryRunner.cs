@@ -36,6 +36,9 @@ public sealed class RedactingQueryRunner : IQueryRunner
 
         // A card number stored in a numeric column is just as sensitive as one stored as text.
         long or decimal => RedactNumber(value),
+
+        // Array elements are cells too.
+        object?[] items => items.Select(item => RedactCell(item, sensitiveColumn: false)).ToArray(),
         _ => value,
     };
 

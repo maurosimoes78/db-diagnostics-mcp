@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Data;
 using System.Data.Common;
 using System.Globalization;
@@ -64,8 +65,8 @@ public sealed class QueryRunner : IQueryRunner
         {
             var value = reader.IsDBNull(i) ? null : ReadValue(reader, i, maxCellLength);
             values[i] = value;
-            budget -= value is string text ? text.Length : 16;
-            truncated |= value is string cut && cut.EndsWith(TruncatedMarker, StringComparison.Ordinal);
+            budget -= Size(value);
+            truncated |= IsCut(value);
         }
 
         return values;
@@ -86,12 +87,13 @@ public sealed class QueryRunner : IQueryRunner
                 return $"<{reader.GetBytes(ordinal, 0, null, 0, 0)} bytes>";
             }
 
-            var portable = ToPortableValue(reader.GetValue(ordinal));
-            return portable is string text && text.Length > maxCellLength ? text[..maxCellLength] + TruncatedMarker : portable;
+            // An int[] holding NULL does not fit int[]; read value-type arrays as arrays of nullables.
+            return Cap(ToPortableValue(reader.GetValue(ordinal)), maxCellLength);
         }
         catch (Exception ex) when (ex is InvalidCastException or OverflowException or NotSupportedException)
         {
-            // e.g. an interval with months, a numeric NaN or a date before year 1: still worth showing the row.
+            // e.g. an interval with months, a numeric NaN, a date before year 1 or an array holding NULLs:
+            // still worth showing the row.
             return $"<{reader.GetDataTypeName(ordinal)} value not representable here; cast it to text>";
         }
     }
@@ -127,6 +129,53 @@ public sealed class QueryRunner : IQueryRunner
         string or bool or byte or short or int or long or float or double or decimal => value,
         DateTime or DateTimeOffset or Guid => value,
         byte[] bytes => $"<{bytes.Length} bytes>",
+
+        // Arrays (int[], text[], bit strings...) keep their elements rather than becoming a type name.
+        IEnumerable items => items.Cast<object?>().Select(ToPortableValue).ToArray(),
         _ => Convert.ToString(value, CultureInfo.InvariantCulture),
+    };
+
+    // Long text is cut; an array keeps the elements that fit and ends with the marker.
+    private static object? Cap(object? value, int maxCellLength)
+    {
+        switch (value)
+        {
+            case string text when text.Length > maxCellLength:
+                return text[..maxCellLength] + TruncatedMarker;
+            case object?[] items:
+                var kept = new List<object?>();
+                var used = 0;
+                foreach (var item in items)
+                {
+                    var capped = Cap(item, maxCellLength);
+                    used += Size(capped);
+                    if (used > maxCellLength)
+                    {
+                        kept.Add(TruncatedMarker);
+                        break;
+                    }
+
+                    kept.Add(capped);
+                }
+
+                return kept.ToArray();
+            default:
+                return value;
+        }
+    }
+
+    private static int Size(object? value) => value switch
+    {
+        null => 4,
+        string text => text.Length,
+        object?[] items => items.Sum(Size) + 2,
+        _ => 16,
+    };
+
+    private static bool IsCut(object? value) => value switch
+    {
+        string text => text.EndsWith(TruncatedMarker, StringComparison.Ordinal),
+        object?[] items => items.Any(IsCut),
+        _ => false,
     };
 }
