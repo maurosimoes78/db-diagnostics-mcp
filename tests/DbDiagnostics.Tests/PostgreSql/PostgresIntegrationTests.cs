@@ -180,6 +180,12 @@ public sealed class PostgresIntegrationTests
         Assert.Contains("not representable", (string)odd.Rows[0][1]!, StringComparison.Ordinal);
         Assert.Contains("SKU-0001", (string)odd.Rows[0][2]!, StringComparison.Ordinal);
 
+        var typed = await toolkit.Runner.RunAsync(
+            "SELECT 'express'::delivery_speed AS speed, 'NaN'::float8 AS nan, 'Infinity'::float4 AS inf",
+            null,
+            CancellationToken.None);
+        Assert.Equal(new object?[] { "express", "NaN", "Infinity" }, typed.Rows[0]);
+
         var analyzed = await toolkit.Explainer.ExplainAsync("SELECT lower(name), count(*) FROM products GROUP BY 1", analyze: true, CancellationToken.None);
         Assert.True(analyzed.Analyzed);
     }

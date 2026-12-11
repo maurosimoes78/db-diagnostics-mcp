@@ -56,6 +56,9 @@ JOIN products AS p ON p.id = (o.id % 50) + 1;
 
 ANALYZE;
 
+-- An enum, to show that values of user-defined types come back as text.
+CREATE TYPE delivery_speed AS ENUM ('standard', 'express');
+
 -- A user function with the default volatility: the diagnostics server refuses to call it, because a
 -- volatile function may have side effects. The quoted name shows that disguised names are caught too.
 CREATE FUNCTION "touch order"(order_id integer) RETURNS integer
