@@ -43,6 +43,8 @@ public sealed class PostgresReadOnlySession : IReadOnlySession
             builder.ApplicationName = "db-diagnostics-mcp";
         }
 
+        // Arrays that hold NULL come back as arrays of nullables (int?[]) instead of failing to read.
+        builder.ArrayNullabilityMode = ArrayNullabilityMode.PerInstance;
         _dataSource = NpgsqlDataSource.Create(builder.ConnectionString);
         _limits = limits;
     }
